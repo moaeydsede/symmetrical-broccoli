@@ -1,0 +1,143 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ====== Auth / UIDs ======
+    function signedIn() { return request.auth != null; }
+
+    function isAdmin() {
+      return signedIn() && request.auth.uid == "wvqlMTH2unQuDzPqPzZI59Cxp1n2";
+    }
+    function isSales() {
+      return signedIn() && request.auth.uid == "wW7OMiOGCUSjT3z8pABqZd03zHT2";
+    }
+    function isWarehouse() {
+      return signedIn() && request.auth.uid == "oW6Bg8geHAN2j4kwmyJssw3bIat1";
+    }
+    function isStaff() {
+      return isAdmin() || isSales() || isWarehouse();
+    }
+
+    // ====== PUBLIC CATALOG ======
+    match /products/{id} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // (Optional) Extra collections
+    match /categories/{id} { allow read: if true; allow create, update, delete: if isAdmin(); }
+    match /seasons/{id}    { allow read: if true; allow create, update, delete: if isAdmin(); }
+    match /banners/{id}    { allow read: if true; allow create, update, delete: if isAdmin(); }
+    match /company/{id}    { allow read: if true; allow create, update, delete: if isAdmin(); }
+    match /settings/{id}   { allow read: if true; allow create, update, delete: if isAdmin(); }
+
+    // ====== USERS (locked to specific UIDs) ======
+    match /users/{uid} {
+      allow read: if signedIn() && (uid == request.auth.uid || isAdmin());
+
+      allow create, update: if signedIn()
+        && uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid','role','isActive','updatedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.isActive is bool
+        && request.resource.data.updatedAt is string
+        && (
+          (uid == "wvqlMTH2unQuDzPqPzZI59Cxp1n2"     && request.resource.data.role == "admin") ||
+          (uid == "wW7OMiOGCUSjT3z8pABqZd03zHT2"     && request.resource.data.role == "sales") ||
+          (uid == "oW6Bg8geHAN2j4kwmyJssw3bIat1" && request.resource.data.role == "warehouse")
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // ====== CUSTOMERS ======
+    match /customers/{id} {
+      allow read: if isStaff();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ====== INVENTORY ======
+    match /inventory/{id} {
+      allow read: if isStaff();
+      allow create, delete: if isAdmin();
+
+      allow update: if isAdmin() || (isWarehouse()
+        && request.resource.data.keys().hasOnly(['productCode','onHandQty','updatedAt'])
+        && request.resource.data.productCode == resource.data.productCode
+        && request.resource.data.onHandQty is number
+        && resource.data.onHandQty is number
+        && request.resource.data.onHandQty <= resource.data.onHandQty
+        && request.resource.data.onHandQty >= 0
+      );
+    }
+
+    // ====== INVENTORY MOVEMENTS ======
+    match /inventory_movements/{id} {
+      allow read: if isStaff();
+      allow create: if isAdmin() || isWarehouse();
+      allow update, delete: if false;
+    }
+
+    // ====== CUSTOMER ORDERS ======
+    match /customer_orders/{id} {
+      allow read: if isStaff();
+
+      allow create: if isAdmin()
+        || (isSales()
+          && request.resource.data.createdByUserId == request.auth.uid
+          && request.resource.data.items is list
+        );
+
+      allow update: if isAdmin()
+        || (isSales()
+          && resource.data.createdByUserId == request.auth.uid
+          && resource.data.isLocked == false
+        )
+        || (isWarehouse()
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['deliveredTotals','status','isLocked','updatedAt'])
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // ====== PREP REQUESTS ======
+    match /prep_requests/{id} {
+      allow read: if isStaff();
+      allow create, update: if isStaff();
+      allow delete: if isAdmin();
+    }
+
+    // ====== DELIVERIES ======
+    match /deliveries/{id} {
+      allow read: if isStaff();
+      allow create: if isAdmin() || isWarehouse();
+      allow update, delete: if isAdmin();
+    }
+
+    // ====== COUNTERS ======
+    match /counters/{id} {
+      allow read: if isStaff();
+      allow write: if isAdmin() || isSales();
+    }
+
+    // ====== AUDIT LOGS ======
+    match /audit_logs/{id} {
+      allow read: if isAdmin();
+      allow create: if isStaff();
+      allow update, delete: if isAdmin();
+    }
+
+    // ====== PUBLIC ORDERS (if used) ======
+    match /orders/{orderId} {
+      allow create: if true;
+      allow read, update: if isStaff();
+      allow delete: if isAdmin();
+    }
+
+    // ====== DEFAULT DENY ======
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

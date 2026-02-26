@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>إعداد تسجيل الدخول</title>
+  <link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+<div class="container">
+  <div class="row" style="align-items:center;justify-content:space-between">
+    <h1 style="margin:0">إعداد تسجيل الدخول</h1>
+    <a class="btnSecondary" href="index.html" style="text-decoration:none;display:inline-flex;align-items:center;gap:8px">رجوع</a>
+  </div>
+
+  <div class="card">
+    <h3>لماذا الدخول لا يعمل؟</h3>
+    <p class="muted">على GitHub Pages لازم تضبط إعدادين في Firebase Auth، وإلا سيظهر خطأ (unauthorized-domain أو operation-not-allowed).</p>
+  </div>
+
+  <div class="card">
+    <h3>1) Authorized domains</h3>
+    <ol>
+      <li>Firebase Console → Authentication → Settings → Authorized domains</li>
+      <li>أضف: <b>moaeydsede.github.io</b></li>
+      <li>إذا تستخدم دومين آخر (custom domain) أضفه أيضًا بدون https</li>
+    </ol>
+    <button id="btnOpenAuthDomains" class="btnSecondary">فتح Firebase (Authorized domains)</button>
+  </div>
+
+  <div class="card">
+    <h3>2) تفعيل Email/Password</h3>
+    <ol>
+      <li>Firebase Console → Authentication → Sign-in method</li>
+      <li>فعّل: <b>Email/Password</b></li>
+    </ol>
+    <button id="btnOpenSignIn" class="btnSecondary">فتح Firebase (Sign-in methods)</button>
+  </div>
+
+  <div class="card">
+    <h3>3) صلاحيات المستخدم (Multi Roles)</h3>
+    <p class="muted">بعد أول دخول ناجح، لازم يوجد ملف للمستخدم داخل Firestore:</p>
+    <pre class="code">users/{uid}
+role: admin | sales | warehouse
+isActive: true</pre>
+    <p class="muted">إذا لم يوجد، النظام سيعرض لك UID في صفحة الدخول.</p>
+    <button id="btnOpenFirestore" class="btnSecondary">فتح Firestore</button>
+  </div>
+
+  <div class="card">
+    <h3>اختبار سريع</h3>
+    <p class="muted">اضغط الزر لعرض معلومات المتصفح والدومين الحالي (تفيد لو فيه منع دومين).</p>
+    <button id="btnDiag" class="btnSecondary">تشخيص</button>
+    <pre id="diag" class="code" style="margin-top:10px"></pre>
+  </div>
+
+</div>
+
+<script type="module" src="setup.js"></script>
+</body>
+</html>
